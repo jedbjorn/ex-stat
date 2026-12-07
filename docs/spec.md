@@ -6,7 +6,10 @@ what each model did: time, tokens, tool calls, failures, web research, visual ch
 It is the generic first pass you run before a deeper, bench-specific dive. It knows nothing about the
 task (Revit, Blender, a web page) — only what every chat log has in common.
 
-Status: draft for bootstrapping the repo. All design decisions so far are recorded in section 11; none are open.
+Status: the design written before the code, kept for the reasons behind it. Version 0.1.0 implements it.
+Where this and the code disagree, the code and the rest of [the documentation](README.md) are right. Known
+differences: the command line also has `ex-stat ui` and exit code 1 (failed), and Kimi conversations are
+found through each conversation folder's `state.json`, not `conversations.sqlite`.
 
 ## 1. Goals and non-goals
 
@@ -44,12 +47,12 @@ Status: draft for bootstrapping the repo. All design decisions so far are record
 plus the model and the start time:
 
 ```
-Dec 05 21:04 · claude-opus-5 · Using the drive-it MCP, In the active document, model the Eiff…
+Dec 05 21:04 · claude-opus-5 · Build the landing page from the brief in docs/brief.md and check it…
 ```
 
 The model and time are not optional decoration. In the Eiffel Tower bench six of the seven chats
-opened with the same warm-up line ("Can you connect to the drive-it MCP?"), and identical prompts are
-the normal case when benchmarking — so the prompt text alone would give a list of identical entries.
+opened with the same warm-up line, and identical prompts are the normal case when benchmarking — so
+the prompt text alone would give a list of identical entries.
 
 ## 3. Harnesses in v1
 
@@ -217,7 +220,7 @@ Rules that make it safe for an agent to drive:
 
 - `--json` on every command, with a stable shape. `list --json` returns id, harness, model, start time
   and first-prompt preview per session; `report --json` returns the paths of the files it wrote.
-- Session ids are namespaced by harness (`claude:e04f42f5…`, `opencode:ses_db26…`) so ids from
+- Session ids are namespaced by harness (`claude:7c1d9e52…`, `opencode:ses_4f2a…`) so ids from
   different harnesses can be mixed in one `report` call.
 - Meaningful exit codes: 0 ok, 2 bad arguments, 3 session not found, 4 parsed with warnings
   (unrecognised records — the report is still written).
