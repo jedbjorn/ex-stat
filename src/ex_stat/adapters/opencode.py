@@ -174,7 +174,7 @@ class OpenCodeAdapter(Adapter):
                     duration=secs(from_ms(tm.get("created")), from_ms(tm.get("completed")))))
                 cost += j.get("cost") or 0
                 last_finish = j.get("finish") or last_finish
-            else:
+            elif typ != "system":                   # instructions the harness injected: not a prompt
                 count(s.unparsed, f"message: {typ}")
         end = from_ms(msgs[-1][2]) if msgs else None
         for turn in s.turns:

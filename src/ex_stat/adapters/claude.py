@@ -46,7 +46,7 @@ IGNORED = {
     "queue-operation", "attachment", "data-flow-records", "last-prompt", "agent-name",
     "file-history-snapshot", "file-history-delta", "atis-latch", "api-request-shape",
     "api-request-blob", "api-request-route", "tools-used", "session-owner", "derived-from",
-    "pr-link", "mode", "permission-mode", "summary", "fork-context-ref",
+    "pr-link", "mode", "permission-mode", "summary", "fork-context-ref", "relocated",
 }
 SYSTEM_IGNORED = {"stop_hook_summary", "turn_duration", "local_command", "informational"}
 ASSISTANT_BLOCKS = {"thinking", "redacted_thinking", "text", "tool_use", "server_tool_use",

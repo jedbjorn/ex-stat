@@ -43,9 +43,10 @@ IGNORED = {
     "tools.register_user_tool", "mcp.tools_discovered", "context.append_message", "tools.settled",
     "tool_select.initialized", "llm.tools_snapshot", "daimon.conversation.inlineUi.versions",
     "prompt.completed", "tools.update_store", "interaction.request", "interaction.resolved",
-    "full_compaction.begin", "tools.unregister_user_tool", "mcp.server_status",
+    "full_compaction.begin", "tools.unregister_user_tool", "mcp.server_status", "tool_select.tools_changed",
+    "permission.record_approval_result",
 }
-IGNORED_PREFIXES = ("token_counting.",)
+IGNORED_PREFIXES = ("token_counting.", "file_history.")
 LOOP_IGNORED = {"step.begin", "content.part"}
 REASONS = {"completed": COMPLETED, "interrupted": INTERRUPTED, "cancelled": INTERRUPTED,
            "canceled": INTERRUPTED, "aborted": INTERRUPTED, "max_tokens": OUTPUT_LIMIT, "length": OUTPUT_LIMIT}

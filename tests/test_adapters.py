@@ -127,6 +127,10 @@ class Claude(Base):
                                   {"type": "system", "subtype": "new_subtype"}])
         self.assertEqual(s.unparsed, {"brand-new-record": 2, "system: new_subtype": 1})
 
+    def test_bookkeeping_records_are_not_warnings(self):
+        s = self.load(extra_rows=[{"type": "relocated", "relocatedCwd": "C:\\work", "sessionId": synth.CLAUDE_ID}])
+        self.assertEqual(s.unparsed, {})
+
     def test_subagent_tokens_and_calls_are_included_and_marked(self):
         s = self.load(subagent=True)
         self.assertEqual(len(s.requests), 6)
@@ -252,6 +256,11 @@ class OpenCode(Base):
         s = self.load(extra_messages=[("hologram", {})])
         self.assertEqual(s.unparsed, {"message: hologram": 1})
 
+    def test_injected_instructions_are_not_prompts_or_warnings(self):
+        s = self.load(extra_messages=[("system", {"metadata": {"notice": "instructions"}, "text": "Use the tools."})])
+        self.assertEqual(s.unparsed, {})
+        self.assertNotIn("Use the tools.", [t.prompt for t in s.turns])
+
     def test_credential_and_account_tables_are_never_touched(self):
         path = synth.opencode(self.tmp / "opencode.db")
         real = sqlite3.connect
@@ -322,6 +331,12 @@ class Kimi(Base):
     def test_unknown_records(self):
         s = self.load(extra_rows=[{"type": "hologram.begin"}, synth._k_loop(90, {"type": "hologram"})])
         self.assertEqual(s.unparsed, {"hologram.begin": 1, "loop event: hologram": 1})
+
+    def test_bookkeeping_records_are_not_warnings(self):
+        s = self.load(extra_rows=[{"type": t} for t in (
+            "file_history.tracked", "file_history.checkpoint", "tool_select.tools_changed",
+            "permission.record_approval_result")])
+        self.assertEqual(s.unparsed, {})
 
     def test_discover_skips_title_sessions(self):
         (info,) = KimiAdapter(synth.kimi(self.tmp)).discover()
