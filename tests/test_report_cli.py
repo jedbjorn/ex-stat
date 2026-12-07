@@ -185,6 +185,12 @@ class ExitCodes(Env):
             self.assertEqual((code, out), (3, ""), sid)
             self.assertIn("ex-stat:", err)
 
+    def test_session_of_a_harness_that_is_not_there(self):
+        os.environ["EX_STAT_CODEX_DIR"] = str(self.tmp / "nowhere")
+        code, out, err = self.run_cli("report", self.ids[1], "--no-open", "--json")
+        self.assertEqual((code, out), (3, ""))
+        self.assertIn("Codex has no session data on this machine", err)
+
     def test_one_bad_id_stops_before_anything_is_written(self):
         code, _, _ = self.run_cli("report", self.ids[0], "codex:ffff", "--no-open", "-o", str(self.tmp / "o"))
         self.assertEqual(code, 3)

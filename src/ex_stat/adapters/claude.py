@@ -141,6 +141,13 @@ class ClaudeAdapter(Adapter):
                             info.prompt = text
                             info.started = from_iso(r.get("timestamp"))
                             info.working_dir = r.get("cwd")
+                elif "-title\"" in line and not info.title:       # only if it comes this early in the file
+                    try:
+                        r = json.loads(line)
+                    except ValueError:
+                        continue
+                    if r.get("type") in ("custom-title", "ai-title"):
+                        info.title = r.get("customTitle") or r.get("aiTitle") or r.get("title")
                 if (info.prompt and info.model) or seen > HEAD_BYTES:
                     break
         return info if info.prompt else None

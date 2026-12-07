@@ -13,7 +13,7 @@ from pathlib import Path
 from . import __version__, metrics, paths
 from .adapters import all_adapters, find_adapter
 from .adapters.base import Adapter
-from .model import SessionInfo
+from .model import SessionInfo, SessionNotFound
 from .render import csv_out
 from .render import html as html_out
 from .util import iso, one_line
@@ -106,7 +106,7 @@ def build_report(session_ids: list[str], out_dir: Path | None = None, progress: 
     for sid in session_ids:
         adapter, local = find_adapter(sid, adapters)
         if not adapter.available():
-            raise ReportError(f"{adapter.label} has no session data on this machine")
+            raise SessionNotFound(f"{sid}: {adapter.label} has no session data on this machine")
         if sid in seen:
             continue
         seen.add(sid)
