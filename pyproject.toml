@@ -42,3 +42,5 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S", "E501"]
+"src/ex_stat/skill.py" = ["E501"]       # the SKILL.md text
+"src/ex_stat/ui/page.py" = ["E501"]     # the page's script

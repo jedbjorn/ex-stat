@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import datetime as dt
 import html
+import re
 
 from .. import categories as cat
 
@@ -70,6 +71,8 @@ details ol{margin:0;padding:10px 14px 12px 40px;border-top:1px solid var(--line)
 details li{margin:3px 0;overflow-wrap:anywhere}
 table.log th,table.log td{text-align:left;white-space:normal;font-size:.93em;padding:6px 12px;overflow-wrap:anywhere}
 table.log td.num{text-align:right;white-space:nowrap}
+table.log td.nw,table.log thead th{white-space:nowrap;overflow-wrap:normal}
+table.log thead th:first-child{width:auto;position:static}
 table.log td.pre{white-space:pre-wrap}
 table.log tr.event td{color:var(--muted);font-style:italic}
 .ok{color:var(--muted)} .fail{font-weight:600}
@@ -373,14 +376,14 @@ def prompts_block(runs) -> str:
                  '</small></summary><div class="wrap"><table class="log"><thead><tr><th>#</th><th>Sent</th>'
                  "<th>Prompt</th><th>Worked for</th><th>Ended</th></tr></thead><tbody>")
         for r in rows:
-            text = r["prompt"].strip()
+            text = re.sub(r"\n\s*\n+", "\n\n", r["prompt"].strip())
             if len(text) > PROMPT_LIMIT:
                 text = text[:PROMPT_LIMIT].rstrip() + f" … ({len(r['prompt']) - PROMPT_LIMIT:,} more characters)"
             if r["origin"] == "auto":
                 text = "[started by the harness] " + text
-            p.append(f'<tr><td class="num">{r["index"]}</td><td class="num">{local(r["time"], "%b %d %H:%M:%S")}</td>'
+            p.append(f'<tr><td class="num">{r["index"]}</td><td class="nw">{local(r["time"], "%b %d %H:%M:%S")}</td>'
                      f'<td class="pre">{esc(text)}</td><td class="num">{dur(r["seconds"])}</td>'
-                     f'<td>{esc(END_LABELS.get(r["end_reason"], r["end_reason"]))}</td></tr>')
+                     f'<td class="nw">{esc(END_LABELS.get(r["end_reason"], r["end_reason"]))}</td></tr>')
         p.append("</tbody></table></div></details>")
     return "".join(p)
 
