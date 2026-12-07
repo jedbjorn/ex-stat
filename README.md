@@ -32,12 +32,12 @@ ex-stat ui     [--no-open]
 ```
 $ ex-stat list --harness claude --limit 2
 Claude: 2 sessions
-  claude:e04f42f5-6546-491b-96bd-c73b19dab345
-      Dec 05 22:04 · claude-opus-5 · Using the drive-it MCP, In the active document, model the Eiffel…
-  claude:2ac2a48f-aa24-420d-87e0-de6217832b17
-      Dec 05 21:59 · claude-haiku-5-5 · Can you connect to the drive-it MCP?
+  claude:7c1d9e52-3b0a-4f6e-9a41-5d2c8e7b1f03
+      Dec 05 22:04 · claude-opus-5 · Build the landing page from the brief in docs/brief.md and check it…
+  claude:b84f0a16-92cd-4e37-8f5b-0c6a1d3e9a72
+      Dec 05 21:59 · claude-haiku-5-5 · Build the landing page from the brief in docs/brief.md and check it…
 
-$ ex-stat report claude:e04f42f5 claude:2ac2a48f
+$ ex-stat report claude:7c1d9e52 claude:b84f0a16
 ```
 
 Session ids are namespaced by harness, so ids from different harnesses can be mixed in one report. A
