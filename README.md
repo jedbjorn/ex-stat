@@ -3,31 +3,47 @@
 Point it at one or more AI chat sessions on your machine and get a side-by-side comparison of what each
 model did: time, tokens, tool calls, failures, web research and visual checks. One column per chat.
 
-It is the generic first pass you run before a deeper, task-specific dive. It knows nothing about the task
+It is for people who run the same task in several models or harnesses and want to see what happened in
+each run. It is the generic first pass before a deeper, task-specific dive. It knows nothing about the task
 (Revit, Blender, a web page), only what every chat log has in common. It reports what happened, not how
 good the result is.
 
 - **Harnesses:** Claude (Claude Code and Claude desktop), Codex (CLI and desktop), OpenCode 2.x, Kimi desktop.
-- **Read-only and local.** It never changes a harness's data and never sends anything anywhere.
+- **Read-only and local.** It never changes a harness's session data and never sends anything anywhere.
 - **Honest about gaps.** A number a harness does not log shows as "not reported", never as 0.
 - **Standard library only.** Python 3.12 or newer, no dependencies.
 
-## Use it
+![The At a glance table of a report comparing four synthetic chats](docs/images/report.png)
+
+## Install
+
+**Windows.** Download `ex-stat-setup-<version>.exe` from the
+[latest release](https://github.com/jedbjorn/ex-stat/releases/latest) and run it. It needs no admin rights.
+It installs to `%LOCALAPPDATA%\Programs\ex-stat`, adds **ex-stat** to the Start menu, and by default puts
+`ex-stat` on your `PATH` (open a new terminal to pick that up). The installer and both programs are
+code-signed; [docs/releasing.md](docs/releasing.md#checking-a-download) says how to check a download.
+
+**From source, anywhere Python 3.12+ runs**, with [uv](https://docs.astral.sh/uv/):
+
+```
+uv tool install git+https://github.com/jedbjorn/ex-stat
+```
+
+That installs `ex-stat` (the command line) and `ex-stat-ui` (the picker). Or clone the repository and run
+`uv run ex-stat ...` inside it. CI tests ex-stat on Windows and Linux; the installer is Windows only.
+
+## Quick start
 
 Run a benchmark however you like, in whatever harnesses you like. Then:
 
-**With the picker.** Start ex-stat from the Start menu (or run `ex-stat ui`). A page opens in your browser
+**With the picker.** Start ex-stat from the Start menu, or run `ex-stat ui`. A page opens in your browser
 with one dropdown per harness found on the machine, each listing its recent chats, newest first. Tick the
-chats to compare and press **Parse**. The report opens in a new tab.
+chats to compare, from one harness or several, and press **Parse**. The report opens in a new tab. The app
+closes itself five minutes after you close the page.
+
+![The picker with one chat ticked in each of the four harnesses](docs/images/picker.png)
 
 **From the command line.**
-
-```
-ex-stat list   [--harness claude|codex|opencode|kimi] [--since 2026-12-01] [--limit 20] [--json]
-ex-stat report <session-id>... [-o <folder>] [--no-open] [--json]
-ex-stat skill  install [--target claude|codex|opencode|kimi]
-ex-stat ui     [--no-open]
-```
 
 ```
 $ ex-stat list --harness claude --limit 2
@@ -40,16 +56,20 @@ Claude: 2 sessions
 $ ex-stat report claude:7c1d9e52 claude:b84f0a16
 ```
 
-Session ids are namespaced by harness, so ids from different harnesses can be mixed in one report. A
-unique prefix of an id is enough.
+Session ids are namespaced by harness (`claude:`, `codex:`, `opencode:`, `kimi:`), so ids from different
+harnesses can be mixed in one report. A unique prefix of an id is enough. The list shows the model and the
+start time next to the first prompt because benchmark runs usually open with the same prompt.
 
-Each report is three files in one folder, by default a new dated folder in `Documents/ex-stat`:
+`report` writes three files into a new dated folder in `Documents/ex-stat` (or the folder given with `-o`),
+prints their paths, and opens the HTML in your browser unless you pass `--no-open`:
 
 | File | What it is |
 |---|---|
 | `report.html` | The comparison. One self-contained file, light and dark, no external assets. |
 | `report.json` | Every number in the HTML, plus the full tool-call timeline. |
 | `report.csv` | One row per chat, the headline numbers. |
+
+The [command line reference](docs/cli.md) has every option and the JSON shapes.
 
 ## What the report shows
 
@@ -66,68 +86,78 @@ Each report is three files in one folder, by default a new dated folder in `Docu
 - **Web research**: searches, the queries themselves, pages opened.
 - **Outcome signals**: how each prompt ended, follow-ups, output-limit hits.
 - **Timeline**: every tool call in order, with its result and duration.
-- **Notes**: which numbers each harness did not report, and any log records ex-stat did not recognise.
+- **Notes**: which numbers each harness did not report, how the totals compare with the harness's own
+  totals, and any log records ex-stat did not recognise.
+
+[How the numbers are defined](docs/metrics.md) says what counts as a request, a tool call and a failure.
+
+## Supported harnesses
+
+| Harness | Not in its logs, so shown as "not reported" |
+|---|---|
+| Claude (Claude Code, Claude desktop) | Reasoning tokens, cost or time per request, only in a log that does not carry them. |
+| Codex (CLI, desktop) | Cost; time per model request. |
+| OpenCode 2.x | Reasoning tokens when the provider reports none; cost when every message's cost is 0. OpenCode 1.x databases are not read. |
+| Kimi desktop | Reasoning tokens; cost. |
+
+The effort setting shows "not reported" for any chat whose log does not record one. Sub-agent work is counted for Claude only. Codex, OpenCode and Kimi keep it in separate logs that ex-stat
+does not read yet. [Supported harnesses](docs/harnesses.md) has where each one keeps its sessions, how to
+point ex-stat at a copy of another machine's logs, and what is read from each.
 
 These session formats are undocumented and change without notice. When ex-stat meets a record type it
 does not know, it counts it, says so in the report, and exits with code 4, rather than quietly producing
-wrong totals.
+wrong totals. Please [report it](https://github.com/jedbjorn/ex-stat/issues/new/choose): the record type
+name is enough to start, and no chat content is needed.
+
+## Privacy
+
+- ex-stat only reads. It never writes to a harness's session data.
+- It opens the OpenCode database read-only and never queries its `credential` and `account` tables.
+- It never reads Kimi's token and key files.
+- Nothing is sent anywhere. The picker listens on `127.0.0.1` only and answers only requests that carry
+  the random token it put in the page's address.
+- It writes the report files, the picker's lock and log files, and, only when you run
+  `ex-stat skill install`, one `SKILL.md` per harness.
+
+A report contains your prompts, the tool calls with their arguments, search queries and the working
+folder. Treat it like the chats it came from before you share it.
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | ok |
+| 1 | failed; the message on stderr says why |
+| 2 | bad arguments, including an id prefix that matches more than one session |
+| 3 | session not found |
+| 4 | report written, with warnings: some log records were not recognised or a chat could not be parsed |
 
 ## For AI agents
 
 The command line is the automation surface: it runs headless and never prompts. `ex-stat --help` explains
-it in full. `ex-stat skill install` adds a short skill for agents that support them.
+it in full. `ex-stat skill install` adds a short skill that tells an agent to run `list --json`, pick
+sessions by model and start time, run `report --json --no-open`, read `report.json`, and pass on every
+warning. Progress goes to stderr, so stdout stays clean JSON.
 
-- `--json` on every command, with a stable shape. Progress goes to stderr, so stdout stays clean JSON.
-- `list --json` returns `{harnesses: [...], sessions: [{id, harness, model, started, prompt, ...}]}`.
-- `report --json` returns the paths of the files it wrote and any warnings.
-- Read `report.json` for the numbers instead of scraping the HTML. Not-reported values are `null`.
-- Exit codes: `0` ok, `1` failed, `2` bad arguments, `3` session not found, `4` report written with warnings.
+## Documentation
 
-## Where it looks
-
-| Harness | Default location |
+| Document | What it covers |
 |---|---|
-| Claude | `~/.claude/projects/<folder>/<session-id>.jsonl` |
-| Codex | `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl` |
-| OpenCode | `~/.local/share/opencode/opencode.db` (read-only; only the session tables are ever queried) |
-| Kimi desktop | `%APPDATA%\kimi-desktop\daimon-share\daimon\runtime\kimi-code\home\sessions\` |
+| [Command line](docs/cli.md) | Every command and option, the JSON output, exit codes, the agent skill |
+| [Metrics](docs/metrics.md) | What each number means, and "not reported" versus 0 |
+| [Supported harnesses](docs/harnesses.md) | Where each harness keeps its sessions, the `EX_STAT_*` overrides, what is read |
+| [Adapters](docs/adapters.md) | Adding or fixing a harness adapter, and reporting an unrecognised record |
+| [Troubleshooting](docs/troubleshooting.md) | Missing harnesses and chats, error messages, the picker |
+| [Releasing](docs/releasing.md) | How the signed Windows installer is built, and checking a download |
+| [Release notes](docs/releases/) | What changed in each version |
+| [Design](docs/spec.md) | The original design and the reasons behind it |
 
-To read a copy of another machine's logs, point ex-stat at it with `EX_STAT_CLAUDE_DIR`,
-`EX_STAT_CODEX_DIR`, `EX_STAT_OPENCODE_DB` or `EX_STAT_KIMI_DIR`. `EX_STAT_REPORTS_DIR` moves the default
-report folder.
+## Contributing
 
-## Install
-
-**Windows:** download the installer from the [latest release](https://github.com/jedbjorn/ex-stat/releases/latest).
-It needs no admin rights, adds a Start menu shortcut, and puts `ex-stat` on your `PATH`. The installer and
-both programs are signed by AnJ Arch-Tech LLC.
-
-**Anywhere, from source** (Python 3.12+):
-
-```
-uv tool install git+https://github.com/jedbjorn/ex-stat      # or: pipx install git+https://...
-```
-
-## Develop
-
-```
-uv run python -m unittest discover -s tests      # tests
-uv run ruff check .                              # lint
-uv run ex-stat list
-```
-
-The tests build small synthetic sessions in each harness's real format (`tests/synth.py`); no real chat
-log is stored in this repository. `tests/test_golden.py` checks the seven Eiffel Tower benchmark sessions
-against their known-good numbers when `EX_STAT_GOLDEN_DIR` points at a copy of them, and is skipped otherwise.
-
-Adding a harness means writing one adapter in `src/ex_stat/adapters/` that produces the normalized
-`Session` in `src/ex_stat/model.py`. Everything after the adapter is harness-agnostic.
-
-The Windows installer is built and signed by GitHub Actions from a version tag: see
-[docs/releasing.md](docs/releasing.md), which also covers building it on your own machine.
-
-The design is in [ex-stat-spec.md](ex-stat-spec.md).
+Issues and focused pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Never attach real
+chat logs or reports to an issue; the templates say what to send instead. Security problems go through
+[SECURITY.md](SECURITY.md).
 
 ## License
 
-MIT
+[MIT](LICENSE) · Copyright © 2026 Designs/OS
