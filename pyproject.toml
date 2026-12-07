@@ -1,0 +1,44 @@
+[project]
+name = "ex-stat"
+version = "0.1.0"
+description = "A side-by-side comparison of what AI models did in their chat sessions: time, tokens, tool calls, failures."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = []       # standard library only
+
+[project.scripts]
+ex-stat = "ex_stat.cli:main"
+
+[project.gui-scripts]
+ex-stat-ui = "ex_stat.ui.app:main"
+
+[project.urls]
+Repository = "https://github.com/jedbjorn/ex-stat"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.12",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.7,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "S"]
+ignore = [
+    "S101",     # assert
+    "S608",     # SQL built from constants, never from input
+    "RUF001",   # the report uses real typographic characters on purpose
+    "E731",     # small lambdas are the table definitions
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "E501"]
