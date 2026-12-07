@@ -168,25 +168,27 @@ class Picker(Machine):
 
 
 class AutoClose(Machine):
-    timeout = 0.4
+    # Short enough to test, long enough that a busy CI runner stalling for a few
+    # tenths of a second between two requests does not close the server mid-test.
+    timeout = 1.0
 
     def setUp(self):
         for p in (mock.patch.object(ui, "WATCHDOG_TICK_SECONDS", 0.05),
-                  mock.patch.object(ui, "HEARTBEAT_INTERVAL_SECONDS", 0.1)):
+                  mock.patch.object(ui, "HEARTBEAT_INTERVAL_SECONDS", 0.4)):
             p.start()
             self.addCleanup(p.stop)
         super().setUp()
 
     def test_exits_when_the_page_goes_silent(self):
-        self.thread.join(3)
+        self.thread.join(5)
         self.assertFalse(self.thread.is_alive())
 
     def test_heartbeats_keep_it_alive(self):
-        for _ in range(12):
+        for _ in range(18):
             self.assertEqual(self.json("/api/heartbeat", {})[0], 200)
             time.sleep(0.1)
-        self.assertTrue(self.thread.is_alive())               # 1.2s on a 0.4s timeout
-        self.thread.join(3)
+        self.assertTrue(self.thread.is_alive())               # 1.8s on a 1.0s timeout
+        self.thread.join(5)
         self.assertFalse(self.thread.is_alive())
 
     def test_never_exits_while_a_job_is_running(self):
@@ -199,11 +201,11 @@ class AutoClose(Machine):
 
         with mock.patch.object(ui.core, "build_report", slow):
             self.json("/api/parse", {"ids": self.ids[:1]})
-            time.sleep(1.2)                                   # three timeouts, no heartbeat
+            time.sleep(1.8)                                   # well past the timeout, no heartbeat
             self.assertTrue(self.thread.is_alive())
             gate.set()
             self.assertEqual(self.wait_for_job()["state"], "done")
-        self.thread.join(3)
+        self.thread.join(5)
         self.assertFalse(self.thread.is_alive())
 
 
