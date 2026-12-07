@@ -42,7 +42,7 @@ nothing about the task itself.
 2. Build the report. Ids are namespaced by harness and can be mixed in one call.
 
    ```
-   ex-stat report claude:e04f42f5 codex:01a247ed opencode:ses_db26 --json --no-open
+   ex-stat report claude:7c1d9e52 codex:3f9a61c0 opencode:ses_4f2a --json --no-open
    ```
 
    It prints the paths it wrote: `html`, `json`, `csv`, and a `warnings` list. Pass

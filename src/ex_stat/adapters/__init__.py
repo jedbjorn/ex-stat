@@ -17,7 +17,7 @@ def all_adapters() -> list[Adapter]:
 
 
 def split_id(session_id: str) -> tuple[str | None, str]:
-    """"claude:e04f42f5" -> ("claude", "e04f42f5"). An id without a namespace gives (None, id)."""
+    """"claude:7c1d9e52" -> ("claude", "7c1d9e52"). An id without a namespace gives (None, id)."""
     head, sep, rest = session_id.partition(":")
     if sep and head in NAMES:
         return head, rest

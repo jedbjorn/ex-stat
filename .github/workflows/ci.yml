@@ -37,7 +37,8 @@ jobs:
           enable-cache: false
       - name: Dependencies
         run: uv sync --locked
-      # Warnings are errors: an unclosed file or database would hold a harness's data open.
+      # Warnings are errors. One exception: a ResourceWarning (an unclosed file or database) comes
+      # from a destructor, so Python prints it and carries on. Read the output for those.
       - name: Test
         run: uv run --locked python -W error -m unittest discover -s tests
       - name: Lint

@@ -26,23 +26,24 @@ from ex_stat.adapters.opencode import OpenCodeAdapter
 
 GOLDEN = os.environ.get("EX_STAT_GOLDEN_DIR")
 
-#        harness, session id (prefix),
+# Each run is found by its harness and model: the ids of the real chats stay out of the repository.
+#        harness,
 #        (input, cache read, cache write, output, reasoning), requests, (calls, failed), prompts, images, extras
 RUNS = {
-    "deepseek": ("opencode", "ses_db844e3a9f", (268201, 14137974, 0, 169512, None), 89, (97, 12), 2, 17,
-                 dict(overhead=586, cost=0.1844, model="deepseek-v4.1-flash:1017", active=647.7)),
-    "kimi-k3-1-pro": ("kimi", "conv-e72b7537756a439a4c4e2bc0", (305115, 5477867, 0, 69166, None), 61, (74, 18), 2, 11,
+    "deepseek": ("opencode", (268201, 14137974, 0, 169512, None), 89, (97, 12), 2, 17,
+                 dict(overhead=586, cost=0.1844, compactions=None, model="deepseek-v4.1-flash:1017", active=647.7)),
+    "kimi-k3-1-pro": ("kimi", (305115, 5477867, 0, 69166, None), 61, (74, 18), 2, 11,
                       dict(overhead=735, compactions=1, searches=4, pages=1, model="k3d1-agent", active=2140.1)),
-    "gpt-sol": ("codex", "01a247ed-c172-7e61-a50c-54467ba1e0a9", (120139, 6990336, 0, 34419, 12707), 77, (65, 4), 2, 11,
+    "gpt-sol": ("codex", (120139, 6990336, 0, 34419, 12707), 77, (65, 4), 2, 11,
                 dict(searches=4, queries=9, pages=2, model="gpt-6.2-sol", checked=True)),
-    "haiku": ("claude", "2ac2a48f-aa24-420d-87e0-de6217832b17", (56, 3302081, 155134, 36023, 19889), 28, (27, 6), 3, 3,
+    "haiku": ("claude", (56, 3302081, 155134, 36023, 19889), 28, (27, 6), 3, 3,
               dict(cost=0.3119, model="claude-haiku-5-5", active=209.0, checked=True)),
-    "opus": ("claude", "e04f42f5-6546-491b-96bd-c73b19dab345", (86, 8351430, 288843, 94611, 47685), 43, (50, 9), 2, 5,
+    "opus": ("claude", (86, 8351430, 288843, 94611, 47685), 43, (50, 9), 2, 5,
              dict(cost=9.4299, model="claude-opus-5", active=1315.3, checked=True)),
-    "qwen4-35b": ("opencode", "ses_db5586f93f", (263108, 4921626, 0, 134284, None), 45, (48, 7), 2, 6,
-                  dict(overhead=164799, model="qwen4-35b-a3b-gguf", active=3636.4)),
-    "inkling2-mini": ("opencode", "ses_db264ea7df", (752423, 5859005, 0, 82263, None), 64, (62, 16), 3, 1,
-                      dict(overhead=169212, searches=5, queries=5, model="inkling-2-mini", active=2877.0)),
+    "qwen4-35b": ("opencode", (263108, 4921626, 0, 134284, None), 45, (48, 7), 2, 6,
+                  dict(overhead=164799, compactions=None, model="qwen4-35b-a3b-gguf", active=3636.4)),
+    "inkling2-mini": ("opencode", (752423, 5859005, 0, 82263, None), 64, (62, 16), 3, 1,
+                      dict(overhead=169212, compactions=None, searches=5, queries=5, model="inkling-2-mini", active=2877.0)),
 }
 
 
@@ -66,9 +67,9 @@ class Golden(unittest.TestCase):
         )
 
     def test_known_good_numbers(self):
-        for slug, (harness, sid, tok, requests, calls, prompts, images, extra) in RUNS.items():
+        for slug, (harness, tok, requests, calls, prompts, images, extra) in RUNS.items():
             with self.subTest(run=slug):
-                m = metrics.compute(self.adapters[harness].load(sid))
+                m = metrics.compute(self.adapters[harness].load(self.session_of(harness, extra["model"], requests)))
                 t = m["tokens"]
                 self.assertEqual((t["input"], t["cache_read"], t["cache_write"], t["output"], t["reasoning"]), tok)
                 self.assertEqual(m["time"]["requests"], requests)
@@ -96,11 +97,20 @@ class Golden(unittest.TestCase):
                 else:
                     self.assertIsNone(m["cross_check"])
 
+    def session_of(self, harness, model, requests):
+        """The id of the one chat this harness ran with this model and this many requests."""
+        adapter = self.adapters[harness]
+        ids = [i.id.partition(":")[2] for i in adapter.discover()]
+        ids = [i for i in ids if (m := metrics.compute(adapter.load(i)))["identity"]["model_id"] == model
+               and m["time"]["requests"] == requests]
+        self.assertEqual(len(ids), 1, f"{harness} chats run with {model}")
+        return ids[0]
+
     def test_listing(self):
         found = {h: [i.id for i in a.discover()] for h, a in self.adapters.items()}
         self.assertEqual({h: len(ids) for h, ids in found.items()}, dict(claude=2, codex=1, opencode=4, kimi=2))
-        for _slug, (harness, sid, *_rest) in RUNS.items():
-            self.assertTrue(any(i.startswith(f"{harness}:{sid}") for i in found[harness]), sid)
+        for _slug, (harness, _tok, requests, *_rest, extra) in RUNS.items():
+            self.assertTrue(self.session_of(harness, extra["model"], requests))
 
 
 if __name__ == "__main__":

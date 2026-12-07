@@ -57,7 +57,7 @@ def info_dict(i: SessionInfo, label: str) -> dict:
 
 
 def entry_text(info: dict) -> str:
-    """How a session reads in a list: "Dec 05 21:04 · claude-opus-5 · Using the drive-it MCP, In the…"."""
+    """How a session reads in a list: "Dec 05 21:04 · claude-opus-5 · Build the landing page from…"."""
     when = html_out.local(info["started"]) if info.get("started") else "unknown time"
     return f'{when} · {info.get("model") or "unknown model"} · {one_line(info.get("prompt") or "", PREVIEW_CHARS)}'
 
@@ -92,7 +92,7 @@ def build_report(session_ids: list[str], out_dir: Path | None = None, progress: 
                  labels: dict[str, str] | None = None, adapters: list[Adapter] | None = None) -> ReportResult:
     """Parse the sessions and write report.html, report.json and report.csv.
 
-    Raises SessionNotFound / AmbiguousSession before anything is parsed if an id is wrong.
+    Raises SessionNotFound / AmbiguousSession if an id is wrong; nothing is written in that case.
     A session that fails to parse does not stop the others; it is listed in the report.
     """
     if not session_ids:

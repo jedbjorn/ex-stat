@@ -45,7 +45,9 @@ The workflows only run in `jedbjorn/ex-stat`. Signing needs, in that repository:
   `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `SIGNING_ENDPOINT`, `SIGNING_ACCOUNT`,
   `SIGNING_PROFILE`;
 - a federated credential on the Entra application that holds the signing role, with the subject
-  `repo:jedbjorn/ex-stat:environment:signing`.
+  `repo:jedbjorn@267177294/ex-stat@1487638354:environment:signing`. The account uses immutable OIDC
+  subjects, so the owner and repository ids are part of it; read the prefix with
+  `gh api repos/jedbjorn/ex-stat/actions/oidc/customization/sub`.
 
 If Azure login returns `AADSTS70021`, the job is not in `signing`, the event is not a pushed `v*` tag, or
 that federated credential does not match this repository.

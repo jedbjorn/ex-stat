@@ -28,7 +28,7 @@ local: it never changes a harness's data and never sends anything anywhere.
 EPILOG = """\
 typical use:
   ex-stat list --json                      find sessions; pick them by model and start time
-  ex-stat report claude:e04f42f5 codex:01a247ed --json --no-open
+  ex-stat report claude:7c1d9e52 codex:3f9a61c0 --json --no-open
                                            write the report; prints the paths of the files
   then read report.json: it holds every number that is in report.html
 
@@ -69,7 +69,7 @@ def build_parser() -> argparse.ArgumentParser:
     rp = sub.add_parser("report", help="write the comparison report for one or more sessions",
                         description="Parse the sessions and write report.html, report.json and report.csv "
                                     "into one folder.")
-    rp.add_argument("sessions", nargs="+", metavar="<session-id>", help="for example claude:e04f42f5")
+    rp.add_argument("sessions", nargs="+", metavar="<session-id>", help="for example claude:7c1d9e52")
     rp.add_argument("-o", "--output", metavar="<folder>",
                     help="folder to write into (default: a new dated folder in Documents/ex-stat)")
     rp.add_argument("--no-open", action="store_true", help="do not open the report in the browser")
