@@ -1,0 +1,19 @@
+# Monthly updates for the pinned GitHub Actions and for the dev and build tools in uv.lock (ruff, PyInstaller).
+# ex-stat itself has no dependencies.
+# Dependabot keeps actions pinned to a full commit SHA, which tests/test_packaging.py requires.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      python:
+        patterns: ["*"]

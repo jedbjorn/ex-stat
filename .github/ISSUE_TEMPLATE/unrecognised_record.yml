@@ -1,0 +1,66 @@
+name: A harness logged something ex-stat did not understand
+description: The report warned that records of a type ex-stat does not recognise were skipped (exit code 4).
+labels: [unrecognised record]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. These log formats change without notice, and this is how ex-stat keeps up.
+
+        The warning line is all that is needed to start. It holds record type names and counts, nothing from the
+        chat. Do not attach the log file or the report: both hold your prompts and the model's work.
+        docs/adapters.md, "Reporting an unrecognised record", explains the optional record shape below.
+  - type: input
+    id: version
+    attributes:
+      label: ex-stat version
+      description: The output of `ex-stat --version`.
+      placeholder: ex-stat 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: harness
+    attributes:
+      label: Harness
+      options:
+        - Claude
+        - Codex
+        - OpenCode
+        - Kimi
+    validations:
+      required: true
+  - type: input
+    id: harness-version
+    attributes:
+      label: Harness version
+      description: The version of the harness that wrote the chat, if you know it. The report's "Harness" row often shows it.
+      placeholder: Claude Code 2.1.334
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: Windows 11
+  - type: textarea
+    id: warning
+    attributes:
+      label: The warning
+      description: Copy the warning from the command line, the report's Notes, or `unparsed` in report.json. Replace the session id with "<id>".
+      placeholder: "<id>: 2 record(s) of a type ex-stat does not recognise were skipped: brand-new-record (1), system: brand_new_subtype (1). Totals may be incomplete."
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: shape
+    attributes:
+      label: Shape of one record (optional)
+      description: The keys of one such record with every value replaced by its type, as printed by the script in docs/adapters.md. Read it before posting; keys can hold file paths.
+      render: json
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: This issue contains no chat content, prompts, session ids or paths from my sessions.
+          required: true

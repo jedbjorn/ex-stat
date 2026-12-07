@@ -1,0 +1,28 @@
+name: Feature request
+description: A number, harness or option ex-stat does not have yet.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ex-stat reports what happened in a chat, from what every chat log has in common. It does not score the
+        quality of a result, and it knows nothing about the task. The design and its reasons are in docs/spec.md.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you want to find out or do
+      description: The question you want the report to answer, or the job you want the command line to do.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What ex-stat could do
+      description: For a new harness, say where it stores its sessions and in what format. Use invented values in any example.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: This issue contains no real chat content, prompts, session ids or paths from real sessions.
+          required: true
