@@ -9,6 +9,8 @@ from pathlib import Path
 import synth
 from ex_stat import metrics
 from ex_stat.adapters.claude import ClaudeAdapter
+from ex_stat.adapters.codex import CodexAdapter
+from ex_stat.adapters.kimi import KimiAdapter
 from ex_stat.adapters.opencode import OpenCodeAdapter
 from ex_stat.model import Event, Request, Session, ToolCall, Turn
 
@@ -123,6 +125,16 @@ class Tools(unittest.TestCase):
         self.assertEqual((o["completed"], o["interrupted"], o["output_limit"], o["unknown"]), (1, 1, 1, 1))
         self.assertEqual((o["output_limit_hits"], o["retries"], m["tokens"]["compactions"]), (1, 1, 1))
 
+    def test_an_event_the_harness_never_logs_is_not_reported_rather_than_zero(self):
+        s = session(turns=[Turn(t(0), t(1), "a", "completed")], unrecorded_events=frozenset({"retry", "compaction"}))
+        m = metrics.compute(s)
+        self.assertIsNone(m["outcome"]["retries"])
+        self.assertIsNone(m["tokens"]["compactions"])
+        self.assertEqual(m["outcome"]["output_limit_hits"], 0)            # logged by this harness: none happened
+        self.assertIn("requests retried after an error", m["not_reported"])
+        self.assertIn("context compactions", m["not_reported"])
+        self.assertNotIn("output-limit hits", m["not_reported"])
+
 
 class FromAdapters(unittest.TestCase):
     def setUp(self):
@@ -145,6 +157,27 @@ class FromAdapters(unittest.TestCase):
         self.assertEqual(m["time"]["tool_seconds"], 0.5 + 4 + 1 + 1)
         self.assertIn("reasoning tokens", m["not_reported"])
         self.assertEqual(m["outcome"]["output_limit_hits"], 1)
+
+    def test_each_harness_says_which_events_it_never_logs(self):
+        def events(m):
+            return m["tokens"]["compactions"], m["outcome"]["output_limit_hits"], m["outcome"]["retries"]
+
+        def none_of(m):
+            return [v is None for v in events(m)]
+
+        claude = metrics.compute(ClaudeAdapter(synth.claude(self.tmp / "c")).load(synth.CLAUDE_ID))
+        codex = metrics.compute(CodexAdapter(synth.codex(self.tmp / "x")).load(synth.CODEX_ID))
+        opencode = metrics.compute(OpenCodeAdapter(synth.opencode(self.tmp / "o.db")).load(synth.OPENCODE_ID))
+        kimi = metrics.compute(KimiAdapter(synth.kimi(self.tmp / "k")).load(synth.KIMI_ID))
+        self.assertEqual(none_of(claude), [False, False, False])
+        self.assertEqual(none_of(codex), [False, True, True])
+        self.assertEqual(none_of(opencode), [True, False, True])
+        self.assertEqual(none_of(kimi), [False, False, True])
+        self.assertEqual(kimi["tokens"]["compactions"], 1)
+        self.assertIn("context compactions", opencode["not_reported"])
+        self.assertIn("output-limit hits", codex["not_reported"])
+        for m in (codex, opencode, kimi):
+            self.assertIn("requests retried after an error", m["not_reported"])
 
 
 if __name__ == "__main__":

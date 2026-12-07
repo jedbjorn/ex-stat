@@ -27,6 +27,7 @@ from ..model import (
     INTERRUPTED,
     OUTPUT_LIMIT,
     OUTPUT_LIMIT_HIT,
+    RETRY,
     UNKNOWN,
     Event,
     Request,
@@ -136,7 +137,8 @@ class KimiAdapter(Adapter):
         state = _state(folder)
         key = (state.get("custom") or {}).get("conversationKey")
         s = Session(harness=self.name, session_id=self.full_id(cid), provider="moonshot",
-                    working_dir=state.get("cwd"), title=self._titles().get(key) if key else None)
+                    working_dir=state.get("cwd"), title=self._titles().get(key) if key else None,
+                    unrecorded_events=frozenset({RETRY}))
         cur: Turn | None = None
         calls: dict[str, ToolCall] = {}
         last_time = None

@@ -233,7 +233,7 @@ def tables(runs: list[dict]) -> list[tuple[str, str, str | None, list]]:
         ("  of which reasoning", lambda m: reported(m["tokens"]["reasoning"])),
         ("Total", K("total")),
         ("Largest single request (context size)", K("largest_request")),
-        ("Context compactions", K("compactions")),
+        ("Context compactions", lambda m: reported(m["tokens"]["compactions"])),
         ("Cost logged by the harness", lambda m: usd(m["tokens"]["cost_usd"])),
         ("Overhead tokens outside the conversation", lambda m: n(m["tokens"]["overhead_tokens"])
          if m["tokens"]["overhead_tokens"] else "none logged"),
@@ -261,8 +261,8 @@ def tables(runs: list[dict]) -> list[tuple[str, str, str | None, list]]:
         ("Prompts interrupted", O("interrupted")),
         ("Prompts that ended on the output limit", O("output_limit")),
         ("Prompts with no recorded ending", O("unknown")),
-        ("Output-limit hits", O("output_limit_hits")),
-        ("Requests retried after an error", O("retries")),
+        ("Output-limit hits", lambda m: reported(m["outcome"]["output_limit_hits"])),
+        ("Requests retried after an error", lambda m: reported(m["outcome"]["retries"])),
     ]
     if any(m["outcome"]["automatic_turns"] for m in runs):
         outcome.insert(2, ("  of which started by the harness", O("automatic_turns")))

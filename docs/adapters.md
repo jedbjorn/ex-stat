@@ -46,7 +46,9 @@ To add a harness:
   The tests run with `-W error`; a file or database left open shows up in their output as a
   `ResourceWarning`, but that does not fail the run, so read the output.
 - **`None` means not logged.** A value the harness does not log is `None`, never 0. Only a count of
-  things that did not happen is 0.
+  things that did not happen is 0. For the three event kinds (compaction, output-limit hit, retry),
+  name the ones the harness never logs in `Session.unrecorded_events`, so their counts read
+  "not reported".
 - **Normalise.** `Request.input` is uncached input, whatever the harness calls it. Reasoning tokens are
   part of output. Times are timezone-aware.
 - **Classify tool calls** with `categories.classify()`, so MCP servers and kinds of work line up with the

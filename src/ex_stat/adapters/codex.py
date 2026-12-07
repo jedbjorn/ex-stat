@@ -22,6 +22,8 @@ from ..model import (
     COMPACTION,
     COMPLETED,
     INTERRUPTED,
+    OUTPUT_LIMIT_HIT,
+    RETRY,
     Event,
     Request,
     Session,
@@ -137,7 +139,8 @@ class CodexAdapter(Adapter):
     # ------------------------------------------------------------------ load
     def load(self, local_id: str) -> Session:
         sid, path = self._path(local_id)
-        s = Session(harness=self.name, session_id=self.full_id(sid), title=self._titles().get(sid))
+        s = Session(harness=self.name, session_id=self.full_id(sid), title=self._titles().get(sid),
+                    unrecorded_events=frozenset({OUTPUT_LIMIT_HIT, RETRY}))
         turns: dict[str, Turn] = {}
         cur: Turn | None = None
         last_time = None

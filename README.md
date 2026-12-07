@@ -95,13 +95,13 @@ The [command line reference](docs/cli.md) has every option and the JSON shapes.
 
 | Harness | Not in its logs, so shown as "not reported" |
 |---|---|
-| Claude (Claude Code, Claude desktop) | Reasoning tokens, cost or time per request, only in a log that does not carry them. |
-| Codex (CLI, desktop) | Cost; time per model request. |
-| OpenCode 2.x | Reasoning tokens when the provider reports none; cost when every message's cost is 0. OpenCode 1.x databases are not read. |
-| Kimi desktop | Reasoning tokens; cost. |
+| Claude (Claude Code, Claude desktop) | Nothing as a rule. Reasoning tokens, cost or time per request only when a particular log lacks them. |
+| Codex (CLI, desktop) | Cost; time per model request; output-limit hits; retries. |
+| OpenCode 2.x | Reasoning tokens when the provider reports none; cost when every message's cost is 0; compactions; retries. OpenCode 1.x databases are not read. |
+| Kimi desktop | Reasoning tokens; cost; retries. |
 
-The effort setting shows "not reported" for any chat whose log does not record one. Sub-agent work is counted for Claude only. Codex, OpenCode and Kimi keep it in separate logs that ex-stat
-does not read yet. [Supported harnesses](docs/harnesses.md) has where each one keeps its sessions, how to
+The effort setting shows "not reported" for any chat whose log does not record one. Sub-agent work is
+counted for Claude only. Codex, OpenCode and Kimi keep it in separate logs that ex-stat does not read yet. [Supported harnesses](docs/harnesses.md) has where each one keeps its sessions, how to
 point ex-stat at a copy of another machine's logs, and what is read from each.
 
 These session formats are undocumented and change without notice. When ex-stat meets a record type it

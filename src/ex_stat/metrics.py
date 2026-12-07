@@ -16,6 +16,9 @@ from .model import COMPACTION, COMPLETED, INTERRUPTED, OUTPUT_LIMIT, OUTPUT_LIMI
 from .util import iso, secs
 
 HARNESS_LABELS = {"claude": "Claude", "codex": "Codex", "opencode": "OpenCode", "kimi": "Kimi"}
+# How an event kind reads in a chat's `not_reported` list when its harness never logs it.
+EVENT_GAPS = ((COMPACTION, "context compactions"), (OUTPUT_LIMIT_HIT, "output-limit hits"),
+              (RETRY, "requests retried after an error"))
 
 
 def _r(v, digits=1):
@@ -37,6 +40,13 @@ class _Clock:
                 break
             total += (min(moment, end) - start).total_seconds()
         return round(total, 1)
+
+
+def _events(s: Session, kind: str) -> int | None:
+    """How many events of a kind the log holds; None when this harness never logs that kind."""
+    if kind in s.unrecorded_events:
+        return None
+    return sum(1 for e in s.events if e.kind == kind)
 
 
 def _union_seconds(spans: list[tuple[dt.datetime, dt.datetime]]) -> float:
@@ -94,7 +104,7 @@ def compute(s: Session) -> dict:
         total=sum(tok.values()),
         subagent_total=sum(q.input + q.cache_read + q.cache_write + q.output for q in s.requests if q.subagent),
         largest_request=max((q.input + q.cache_read + q.cache_write for q in s.requests), default=None),
-        compactions=sum(1 for e in s.events if e.kind == COMPACTION),
+        compactions=_events(s, COMPACTION),
         cost_usd=s.cost_usd,
         overhead_tokens=s.overhead_tokens,
     )
@@ -165,8 +175,8 @@ def compute(s: Session) -> dict:
         automatic_turns=sum(1 for t in s.turns if t.origin == "auto"),
         completed=ends.count(COMPLETED), interrupted=ends.count(INTERRUPTED),
         output_limit=ends.count(OUTPUT_LIMIT), unknown=ends.count(UNKNOWN),
-        output_limit_hits=sum(1 for e in s.events if e.kind == OUTPUT_LIMIT_HIT),
-        retries=sum(1 for e in s.events if e.kind == RETRY),
+        output_limit_hits=_events(s, OUTPUT_LIMIT_HIT),
+        retries=_events(s, RETRY),
     )
 
     timeline = [dict(time=iso(c.time), seconds=clock.at(c.time), tool=c.name, server=c.server,
@@ -183,6 +193,7 @@ def compute(s: Session) -> dict:
         not_reported.append("time per model request")
     if not s.effort:
         not_reported.append("effort setting")
+    not_reported += [label for kind, label in EVENT_GAPS if kind in s.unrecorded_events]
 
     warnings = []
     if s.unparsed:

@@ -8,15 +8,17 @@ are the keys in `report.json`.
 
 - **not reported** (`null` in JSON, an empty cell in CSV): the harness does not log this number, or this
   chat's log does not carry it. ex-stat never fills the gap with 0. The numbers this can apply to are
-  reasoning tokens, cost, per-request time, the effort setting, the provider and the model id. The
-  `not_reported` list of each chat names the ones that apply, and the report's Notes repeat them.
+  reasoning tokens, cost, per-request time, the effort setting, the provider, the model id, and the
+  three event counts (compactions, output-limit hits, retries) for a harness that never logs that kind
+  of event. The `not_reported` list of each chat names the ones that apply, and the report's Notes
+  repeat them.
 - **—** in the HTML: there is nothing to measure. No tool calls means no time to first tool call; no
   images means no time of the first image. In JSON these are `null` too.
 - **0** is a count of things that did not happen.
 
-One limit on that last rule: event counts (compactions, retries, output-limit hits) count the records
-ex-stat recognises, and not every harness writes every kind. A harness that never writes such a record
-shows 0. See [the table below](#events-each-harness-records).
+Event counts (compactions, retries, output-limit hits) count the records ex-stat recognises, and not
+every harness writes every kind. Where a harness writes no such record the count is "not reported";
+where it does, 0 means none happened. See [the table below](#events-each-harness-records).
 
 ## Prompts and turns
 
@@ -187,5 +189,6 @@ None of this says how good the result is.
 | Output-limit hit | a response that stopped on `max_tokens` | not recorded | the harness's "output token limit" notice | a step that finished on `max_tokens` or `length` |
 | Retry after an error | `api_error` | not recorded | not recorded | not recorded |
 
-Where the table says "not recorded", the count is 0 because ex-stat has nothing to count, not because
-ex-stat checked that it never happened.
+Where the table says "not recorded", the count shows as "not reported": ex-stat has nothing to count,
+which is not the same as knowing it never happened. If a harness starts logging one of these, the new
+record type shows up as an [unrecognised record](adapters.md) until an adapter learns it.

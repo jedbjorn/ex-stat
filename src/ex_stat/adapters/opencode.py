@@ -21,10 +21,12 @@ from pathlib import Path
 from .. import paths
 from ..categories import CODE_CELL, classify
 from ..model import (
+    COMPACTION,
     COMPLETED,
     INTERRUPTED,
     OUTPUT_LIMIT,
     OUTPUT_LIMIT_HIT,
+    RETRY,
     UNKNOWN,
     Event,
     Request,
@@ -140,7 +142,9 @@ class OpenCodeAdapter(Adapter):
         s = Session(harness=self.name, session_id=self.full_id(sid), title=title, working_dir=directory,
                     harness_version=f"OpenCode {version}" if version else None,
                     model_id=model.get("id"), provider=model.get("providerID"),
-                    effort=model.get("variant") or "default")
+                    effort=model.get("variant") or "default",
+                    # Compaction runs as a background request that is not a message: see overhead.
+                    unrecorded_events=frozenset({COMPACTION, RETRY}))
 
         cur: Turn | None = None
         last_finish = None

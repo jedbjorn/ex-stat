@@ -70,7 +70,7 @@ class Event:
 @dataclass
 class Session:
     harness: str
-    session_id: str                 # namespaced: "claude:e04f42f5-..."
+    session_id: str                 # namespaced: "claude:7c1d9e52-..."
     harness_version: str | None = None
     title: str | None = None
     working_dir: str | None = None
@@ -88,6 +88,8 @@ class Session:
     overhead_tokens: int | None = None      # requests outside the conversation
     # The harness's own totals, when it keeps any, to check the parsed numbers against.
     harness_totals: dict | None = None
+    # Event kinds this harness's log never records. Their counts are "not reported", not 0.
+    unrecorded_events: frozenset[str] = frozenset()
     unparsed: dict[str, int] = field(default_factory=dict)   # record type -> count
     notes: list[str] = field(default_factory=list)           # adapter remarks for the report
 
