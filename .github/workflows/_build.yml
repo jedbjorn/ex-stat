@@ -1,0 +1,186 @@
+name: _build (reusable)
+
+# The Windows build, called by release.yml: test, bundle the two programs (PyInstaller), pack the
+# installer (Inno Setup), install it for real, and check it.
+#
+# Signing (input sign; release.yml passes true only for a pushed v* tag): the job joins
+# environment "signing" and exchanges its GitHub OIDC token for Azure Artifact Signing access.
+# It signs ex-stat.exe and ex-stat-ui.exe, then the uninstaller before Inno Setup embeds it, then
+# the installer. The Python runtime files keep their own publishers' signatures.
+# packaging/windows/verify.ps1 then fails the job unless every one of those carries a valid,
+# timestamped signature. On a manual run nothing is signed and the same script checks that.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: The version checked by release.yml.
+        type: string
+        required: true
+      sign:
+        description: >-
+          Sign what ex-stat ships (environment "signing"). release.yml passes true only for a
+          pushed v* tag; the environment admits nothing else.
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  windows:
+    name: Installer (Windows${{ inputs.sign && ', signed' || ', unsigned' }})
+    if: >-
+      github.repository == 'jedbjorn/ex-stat' &&
+      github.workflow_ref == format('{0}/.github/workflows/release.yml@{1}', github.repository, github.ref) &&
+      ((github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' && !inputs.sign) ||
+       (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && inputs.sign))
+    runs-on: windows-latest
+    timeout-minutes: 45
+    # Permissions come from the caller. Only the tag caller grants OIDC, and only the signing
+    # environment admits the tag job to the Azure signing identity.
+    environment: ${{ inputs.sign && 'signing' || '' }}
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      UV_NO_PROGRESS: "1"
+      UV_PYTHON: "3.13"
+      VERSION: ${{ inputs.version }}
+      SIGN: ${{ inputs.sign }}
+      WORK: ${{ github.workspace }}\build\windows
+    steps:
+      - name: Confirm the job's signing rights
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:SIGN -eq 'true') {
+            if (!$env:ACTIONS_ID_TOKEN_REQUEST_URL -or !$env:ACTIONS_ID_TOKEN_REQUEST_TOKEN) {
+              throw 'The signing job needs its GitHub OIDC permission.'
+            }
+          } elseif ($env:ACTIONS_ID_TOKEN_REQUEST_URL -or $env:ACTIONS_ID_TOKEN_REQUEST_TOKEN) {
+            throw 'The unsigned job must have no GitHub OIDC permission.'
+          }
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "AZURE_CONFIG_DIR=$env:RUNNER_TEMP\azure"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.12.7"
+          enable-cache: false
+      - name: Inno Setup (pinned)
+        run: ./packaging/windows/tools.ps1 -Work $env:RUNNER_TEMP
+      - name: Dependencies
+        run: uv sync --locked --group build
+      - name: Test
+        run: uv run --locked python -W error -m unittest discover -s tests
+
+      - name: Bundle the two programs
+        run: ./packaging/windows/build.ps1 -Phase Bundle -Work $env:WORK
+
+      # Logged in right before each signing step: the federated credential is short-lived.
+      - name: Azure login (programs)
+        if: inputs.sign
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Sign ex-stat.exe and ex-stat-ui.exe
+        if: inputs.sign
+        uses: Azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          endpoint: ${{ vars.SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.SIGNING_PROFILE }}
+          files: ${{ env.WORK }}\bundle\ex-stat\ex-stat.exe,${{ env.WORK }}\bundle\ex-stat\ex-stat-ui.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: ex-stat
+          exclude-environment-credential: true
+          exclude-workload-identity-credential: true
+          exclude-managed-identity-credential: true
+          exclude-shared-token-cache-credential: true
+          exclude-visual-studio-credential: true
+          exclude-visual-studio-code-credential: true
+          exclude-azure-cli-credential: false
+          exclude-azure-powershell-credential: true
+          exclude-azure-developer-cli-credential: true
+          exclude-interactive-browser-credential: true
+
+      - name: Write the uninstaller out for signing
+        if: inputs.sign
+        run: ./packaging/windows/build.ps1 -Phase Uninstaller -Work $env:WORK
+      - name: Azure login (uninstaller)
+        if: inputs.sign
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Sign the uninstaller
+        if: inputs.sign
+        uses: Azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          endpoint: ${{ vars.SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.SIGNING_PROFILE }}
+          files: ${{ env.WORK }}\uninstaller-sign\ex-stat-uninstall.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: ex-stat
+          exclude-environment-credential: true
+          exclude-workload-identity-credential: true
+          exclude-managed-identity-credential: true
+          exclude-shared-token-cache-credential: true
+          exclude-visual-studio-credential: true
+          exclude-visual-studio-code-credential: true
+          exclude-azure-cli-credential: false
+          exclude-azure-powershell-credential: true
+          exclude-azure-developer-cli-credential: true
+          exclude-interactive-browser-credential: true
+
+      - name: Pack the installer
+        run: ./packaging/windows/build.ps1 -Phase Pack -Work $env:WORK -Signed:($env:SIGN -eq 'true')
+      - name: Azure login (installer)
+        if: inputs.sign
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Sign the installer
+        if: inputs.sign
+        uses: Azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          endpoint: ${{ vars.SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.SIGNING_PROFILE }}
+          files: ${{ github.workspace }}\dist\ex-stat-setup-${{ inputs.version }}.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: ex-stat
+          exclude-environment-credential: true
+          exclude-workload-identity-credential: true
+          exclude-managed-identity-credential: true
+          exclude-shared-token-cache-credential: true
+          exclude-visual-studio-credential: true
+          exclude-visual-studio-code-credential: true
+          exclude-azure-cli-credential: false
+          exclude-azure-powershell-credential: true
+          exclude-azure-developer-cli-credential: true
+          exclude-interactive-browser-credential: true
+
+      - name: Install it, check it, remove it, and hash the installer
+        run: ./packaging/windows/build.ps1 -Phase Verify -Work $env:WORK -Signed:($env:SIGN -eq 'true')
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: |
+            dist/ex-stat-setup-${{ inputs.version }}.exe
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0

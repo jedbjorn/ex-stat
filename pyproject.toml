@@ -21,6 +21,10 @@ Repository = "https://github.com/jedbjorn/ex-stat"
 dev = [
     "ruff>=0.12",
 ]
+# Only for building the Windows programs. ex-stat itself uses the standard library alone.
+build = [
+    "pyinstaller>=6.14",
+]
 
 [build-system]
 requires = ["uv_build>=0.12.7,<0.13.0"]

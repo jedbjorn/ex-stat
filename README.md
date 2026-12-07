@@ -99,7 +99,8 @@ report folder.
 ## Install
 
 **Windows:** download the installer from the [latest release](https://github.com/jedbjorn/ex-stat/releases/latest).
-It needs no admin rights, adds a Start menu shortcut, and puts `ex-stat` on your `PATH`.
+It needs no admin rights, adds a Start menu shortcut, and puts `ex-stat` on your `PATH`. The installer and
+both programs are signed by AnJ Arch-Tech LLC.
 
 **Anywhere, from source** (Python 3.12+):
 
@@ -121,6 +122,9 @@ against their known-good numbers when `EX_STAT_GOLDEN_DIR` points at a copy of t
 
 Adding a harness means writing one adapter in `src/ex_stat/adapters/` that produces the normalized
 `Session` in `src/ex_stat/model.py`. Everything after the adapter is harness-agnostic.
+
+The Windows installer is built and signed by GitHub Actions from a version tag: see
+[docs/releasing.md](docs/releasing.md), which also covers building it on your own machine.
 
 The design is in [ex-stat-spec.md](ex-stat-spec.md).
 
